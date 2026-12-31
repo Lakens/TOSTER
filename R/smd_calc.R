@@ -402,7 +402,12 @@ smd_calc.default = function(x,
       sd1  <- sd(i1)
       sd2  <- sd(i2)
     }
-    r12 <- cor(i1, i2)
+    if (tr > 0 && int_denom %in% c("glass1", "glass2")) {
+      # Yuen's SE for dependent trimmed means needs the Winsorized covariance
+      r12 <- cor(winsorize(i1, tr = tr), winsorize(i2, tr = tr))
+    } else {
+      r12 <- cor(i1, i2)
+    }
 
     # Calculate Cohens d
     cohen_res = d_est_pair(

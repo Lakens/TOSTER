@@ -157,6 +157,21 @@ NEWS
 
 ## Bug Fixes
 
+- Fixed confidence intervals for Glass's delta, which did not correctly use the
+  SD of the group (or condition) that is not in the denominator (#129). Point
+  estimates are unchanged except where noted, but intervals can change
+  substantially when the SDs differ.
+  - Independent samples: `"nct"` and `"goulet"` limits now carry the ratio of the
+    SDs, and `"nct"` uses `n_c - 1` degrees of freedom (previously
+    `n1 + n2 - 2`), which also applies to `smd_calc(test_method = "t")`. The
+    `"goulet"` standard error is corrected as well.
+  - Paired samples: `"nct"` and `"goulet"` limits now use the SD of the
+    differences. `"goulet"` uses `n - 1` degrees of freedom (previously
+    `2n - 2`), so its bias-corrected estimate changes slightly and now matches
+    the other methods.
+  - Trimmed (`tr > 0`): the standard error and all intervals now include the
+    Winsorized variance of both groups and the adjustment for trimming.
+
 - `boot_compare_cor()` no longer errors when `alternative` or `method` is left
   at its default; the arguments are now matched before they are used.
 

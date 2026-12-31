@@ -252,17 +252,19 @@ $$
 \lambda = d \cdot \sqrt \frac{\tilde n}{2}
 $$ 
 
-wherein, $\tilde n$ is the harmonic mean of the 2 sample sizes which
-is calculated as the following:
+wherein, $\tilde n$ accounts for the SD of the group that is not in the
+denominator ($s_e$, with sample size $n_e$). It is calculated as the
+following, and equals the harmonic mean of the 2 sample sizes when the SDs
+are equal:
 
 $$
-\tilde n = \frac{2 \cdot n_1 \cdot n_2}{n_1 + n_2}
+\tilde n = \frac{2}{\frac{1}{n_c} + \frac{s_e^2}{n_e \cdot s_c^2}}
 $$
 
 2. Under all other methods (nct, t, or z):
 
 $$
-\lambda = \frac{1}{n_T} +  \frac{s_c^2}{n_c \cdot s_c^2}
+\lambda = \frac{1}{n_c} +  \frac{s_e^2}{n_e \cdot s_c^2}
 $$ 
 
 The standard error ($\sigma$) of Glass's delta is calculated as the
@@ -271,7 +273,7 @@ following:
 1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
 
 $$
-\sigma_{SMD} = \sqrt{\frac{df}{df-2} \cdot \frac{2}{\tilde n} (1+d^2 \cdot \frac{\tilde n}{2}) -\frac{d^2}{J}}
+\sigma_{SMD} = \sqrt{\frac{df}{df-2} \cdot \frac{2}{\tilde n} (1+d^2 \cdot \frac{\tilde n}{2}) -\frac{d^2}{J^2}}
 $$ 
 
 
@@ -428,14 +430,6 @@ $$
 
 The degrees of freedom for Glass's delta is the following:
 
-1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
-
-$$
-df = 2 \cdot N - 1
-$$
-
-2. Under all other methods (nct, t, or z):
-
 $$
 df = N - 1
 $$
@@ -445,13 +439,13 @@ The non-centrality parameter ($\lambda$) is calculated as the following:
 1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
 
 $$
-\lambda = d \cdot \sqrt{\frac{N}{2 \cdot (1 - r_{12})}}
+\lambda = d \cdot \sqrt{\frac{N \cdot s_c^2}{s_{diff}^2}}
 $$ 
 
 2. Under all other methods (nct, t, or z):
 
 $$
-\lambda = \frac{1}{N}
+\lambda = \frac{s_{diff}^2}{N \cdot s_c^2}
 $$ 
 
 The standard error ($\sigma$) of Glass's delta is calculated as the

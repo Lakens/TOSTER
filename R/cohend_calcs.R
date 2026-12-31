@@ -37,8 +37,17 @@ d_est_pair <- function(n,
     df <- n - 1
   }
   hn <- 1 / n
+  if (denom %in% c("glass1", "glass2")) {
+    # The numerator varies with the SD of the differences, not the SD of the
+    # condition used as the denominator
+    glass_scale <- glass_se_scale(
+      se2_mdiff = yuen_se2(sdif, n, h),
+      denom_sd = d_denom,
+      cg = cg)
+    hn <- glass_scale^2
+  }
   cohend = cg * abs(m1-m2) / d_denom
-  if(smd_ci == "goulet"){
+  if(smd_ci == "goulet" && !(denom %in% c("glass1", "glass2"))){
     d_df = 2*(n)-2
   } else {
     if (tr > 0) {
@@ -87,11 +96,9 @@ d_est_pair <- function(n,
         sqrt(d_unscaled^2 / (2 * (h - 1)) + 1)
       d_sigma <- d_sigma * J
     } else if (denom %in% c("glass1", "glass2")) {
-      SE_yuen <- d_denom / sqrt(h) * sqrt((n - 1) / (h - 1))
-      d_lambda <- abs(m1 - m2) / SE_yuen
+      d_lambda <- cohend / glass_scale
       d_unscaled <- cohend / (cg * J)
-      d_s1 <- sdif^2 / (d_denom^2 * (h - 1)) + d_unscaled^2 / (2 * (h - 1))
-      d_sigma <- cg * J * sqrt(d_s1)
+      d_sigma <- J * sqrt(hn + cg^2 * d_unscaled^2 / (2 * (h - 1)))
     }
   } else {
     d_lambda <- cohend * sqrt(n / (2*(1 - r12)))
@@ -106,6 +113,7 @@ d_est_pair <- function(n,
       d_sigma = sqrt(d_sigma2)
     }
     if(denom %in% c("glass1","glass2")){
+      d_lambda <- cohend / glass_scale
       d_s1 = sdif^2/(d_denom^2*(df)) + cohend^2 / (2*(df))
       d_sigma = sqrt(d_s1)
     }
@@ -120,7 +128,10 @@ d_est_pair <- function(n,
   thigh <- suppressWarnings(qt(1 / 2 + (1-alpha*2) / 2,
                                df = d_df,
                                ncp = d_lambda))
-  if (m1 == m2) {
+  if (denom %in% c("glass1", "glass2")) {
+    dlow <- tlow * glass_scale
+    dhigh <- thigh * glass_scale
+  } else if (m1 == m2) {
     dlow <- (tlow * (2 * n)) / (sqrt(d_df) * sqrt(2 * n))
     dhigh <- (thigh * (2 * n)) / (sqrt(d_df) * sqrt(2 * n))
   } else {
@@ -130,12 +141,13 @@ d_est_pair <- function(n,
   }
 
   if(smd_ci == "nct"){
-    if (tr > 0) {
-      if (denom == "z") {
-        SE1 <- d_denom / sqrt(h) * sqrt((n - 1) / (h - 1))
-      } else {
-        SE1 <- d_denom / sqrt(h) * sqrt((n - 1) / (h - 1))
-      }
+    if (denom %in% c("glass1", "glass2")) {
+      t_stat <- abs(m1 - m2) / (glass_scale * d_denom / cg)
+      ts <- get_ncp_t2(t_stat, d_df, conf.level = 1-alpha*2)
+      dlow <- ts[1] * glass_scale * J
+      dhigh <- ts[2] * glass_scale * J
+    } else if (tr > 0) {
+      SE1 <- d_denom / sqrt(h) * sqrt((n - 1) / (h - 1))
       t_stat <- abs(m1 - m2) / SE1
       ts <- get_ncp_t2(t_stat, d_df, conf.level = 1-alpha*2)
       conv_factor <- cg * (1 / sqrt(h)) * sqrt((n - 1) / (h - 1))
@@ -173,7 +185,7 @@ d_est_pair <- function(n,
     tdlow <- dlow
     dlow <- dhigh * -1
     dhigh <- tdlow * -1
-    if (tr > 0) {
+    if (tr > 0 || denom %in% c("glass1", "glass2")) {
       d_lambda <- -d_lambda
     } else {
       d_lambda <- cohend * sqrt(n / (2*(1 - r12)))
@@ -253,13 +265,11 @@ d_est_ind <- function(n1,
     } else {
       d_df = n1 - 1
     }
-    hn <- 1 / n2 + denomSD^2 / (n1 * denomSD^2)
     n_glass = n1
     nn_glass = n2
     sdn_glass = sd2
   } else if (denom == "glass2"){
     denomSD <- sd2
-    hn <- 1 / n2 + denomSD^2 / (n1 * denomSD^2)
     if (tr > 0) {
       d_df = h2 - 1
     } else {
@@ -270,13 +280,29 @@ d_est_ind <- function(n1,
     sdn_glass = sd1
   }
 
+  if (denom %in% c("glass1", "glass2")) {
+    # The mean difference has variance s_c^2/n_c + s_e^2/n_e, but only s_c is in
+    # the denominator, so the SD ratio must be carried through to the SMD scale
+    h_glass <- if (denom == "glass1") h1 else h2
+    hn_glass <- if (denom == "glass1") h2 else h1
+    glass_scale <- glass_se_scale(
+      se2_mdiff = yuen_se2(denomSD, n_glass, h_glass) +
+        yuen_se2(sdn_glass, nn_glass, hn_glass),
+      denom_sd = denomSD,
+      cg = cg)
+    hn <- glass_scale^2
+  }
 
   denomSD[is.na(denomSD)] <- NaN
 
   d <- cg * abs(m1-m2)/denomSD # Cohen's d (or robust version)
 
   cohend = d
-  ntilde <- harm_mean(n1,n2)
+  if (denom %in% c("glass1", "glass2")) {
+    ntilde <- 2 / hn
+  } else {
+    ntilde <- harm_mean(n1,n2)
+  }
 
   # Compute unbiased Hedges's g
   if(type == "g"){
@@ -323,10 +349,9 @@ d_est_ind <- function(n1,
       d_sigma <- conv * sqrt(d_unscaled^2 / (2 * (h1 + h2 - 2)) + (h1 + h2) / (h1 * h2))
       d_sigma <- d_sigma * J
     } else if (denom %in% c("glass1", "glass2")) {
-      h_glass <- if (denom == "glass1") h1 else h2
-      SE1 <- denomSD / sqrt(h_glass) * sqrt((n_glass - 1) / (h_glass - 1))
-      d_lambda <- abs(m1 - m2) / SE1
-      d_sigma <- cg * J * sqrt((sdn_glass^2/denomSD^2)/(nn_glass-1) + 1/(h_glass-1) + d_unscaled^2/(2*(h_glass-1)))
+      SE1 <- glass_scale * denomSD / cg
+      d_lambda <- cohend / glass_scale
+      d_sigma <- J * sqrt(hn + cg^2 * d_unscaled^2/(2*(h_glass-1)))
     } else {
       # avg (Welch) with trimming
       se1 <- sqrt(sd1^2 / h1)
@@ -350,11 +375,17 @@ d_est_ind <- function(n1,
 
   # add options for cohend here
   if(smd_ci == "goulet"){
-  d_sigma = sqrt((d_df/(d_df-2)) * (2/ntilde) *(1+cohend^2*(ntilde/2)) - cohend^2/J^2)
+  # For Glass's delta the exact J is needed here even when no bias correction is
+  # applied to the estimate (J = 1 would overstate the SE)
+  J_se <- if (denom %in% c("glass1", "glass2")) hedge_J(d_df) else J
+  d_sigma = sqrt((d_df/(d_df-2)) * (2/ntilde) *(1+cohend^2*(ntilde/2)) - cohend^2/J_se^2)
   # Confidence interval of the SMD from Goulet-Pelletier & Cousineau
   tlow <- qt(1 / 2 - (1-alpha*2) / 2, df = d_df, ncp = d_lambda)
   thigh <- qt(1 / 2 + (1-alpha*2) / 2, df = d_df, ncp = d_lambda)
-  if(m1 == m2) {
+  if(denom %in% c("glass1", "glass2")) {
+    dlow <- tlow * glass_scale
+    dhigh <- thigh * glass_scale
+  } else if(m1 == m2) {
     dlow <- (tlow*(n1+n2)) / (sqrt(d_df) * sqrt(n1*n2))
     dhigh <- (thigh*(n1+n2)) / (sqrt(d_df) * sqrt(n1*n2))
   } else {
@@ -388,10 +419,8 @@ d_est_ind <- function(n1,
         dlow <- ts[1] * conv * J
         dhigh <- ts[2] * conv * J
       } else if (denom %in% c("glass1", "glass2")) {
-        h_glass <- if (denom == "glass1") h1 else h2
-        conv <- cg * (1 / sqrt(h_glass)) * sqrt((n_glass - 1) / (h_glass - 1))
-        dlow <- ts[1] * conv * J
-        dhigh <- ts[2] * conv * J
+        dlow <- ts[1] * glass_scale * J
+        dhigh <- ts[2] * glass_scale * J
       } else {
         # Welch avg
         conv <- cg * SE1 / denomSD
@@ -411,8 +440,7 @@ d_est_ind <- function(n1,
         t_stat = abs(m1-m2)/SE1
         ts <- get_ncp_t2(t_stat, d_df, conf.level = 1-alpha*2)
       } else {
-        SE1 = (denomSD * sqrt(1 / n_glass + sdn_glass^2 / (nn_glass * denomSD^2)))
-        d_df <- n1+n2 - 2
+        SE1 = glass_scale * denomSD
         t_stat = abs(m1-m2)/SE1
         ts <- get_ncp_t2(t_stat, d_df, conf.level = 1-alpha*2)
       }
@@ -897,6 +925,28 @@ winvar <- function(x, tr = 0.2) {
   y[seq_len(g)] <- y[g + 1L]
   y[seq.int(n - g + 1L, n)] <- y[n - g]
   var(y)
+}
+
+# Internal helper: Winsorize a vector while keeping the original order, so that
+# paired observations stay matched (e.g., for a Winsorized correlation)
+winsorize <- function(x, tr = 0.2) {
+  g <- floor(tr * length(x))
+  if (g == 0) return(x)
+  y <- sort(x)
+  pmin(pmax(x, y[g + 1L]), y[length(x) - g])
+}
+
+# Internal helper: Squared standard error of a (trimmed) mean (Yuen, 1974)
+# sd is the Winsorized SD when h < n; reduces to sd^2 / n when h = n
+yuen_se2 <- function(sd, n, h) {
+  sd^2 * (n - 1) / (h * (h - 1))
+}
+
+# Internal helper: Standard error of the mean difference in units of Glass's
+# delta. Used to move between the t statistic (or noncentrality parameter)
+# and the SMD, so both conversions must use this same quantity.
+glass_se_scale <- function(se2_mdiff, denom_sd, cg = 1) {
+  cg * sqrt(se2_mdiff) / denom_sd
 }
 
 # Internal helper: Rescaling constant for trimmed SMD
