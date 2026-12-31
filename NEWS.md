@@ -180,8 +180,14 @@ NEWS
   - Cohen's d(rm): `"nct"` limits are now scaled by the correlation, so they are
     narrower when it is above 0.5 and wider when it is below 0.5. They now
     closely agree with `effectsize::repeated_measures_d()` rather than `MOTE`.
+  - One-sample `"t"` and `"z"` intervals were too wide because alpha was halved
+    twice (e.g., a 95% interval was about 97.5%).
+  - Standard errors were too large with `bias_correction = FALSE` for Cohen's d
+    with a pooled SD, d(z) with `"nct"`, d(rm), and all `"goulet"` standard
+    errors. This also affected the `"t"` and `"z"` intervals and `smd_calc()`
+    p-values that use these standard errors.
   - Trimmed (`tr > 0`) SMDs: corrected the standard error for the pooled SD,
-    average SD, and d(z), and the `"nct"` limits for the average SD.
+    average SD, d(z), and one-sample designs, and the `"nct"` limits for the average SD.
 
 - `boot_compare_cor()` no longer errors when `alternative` or `method` is left
   at its default; the arguments are now matched before they are used.

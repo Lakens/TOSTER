@@ -117,6 +117,54 @@ test_that("trimmed d(z) SE grows with the size of the effect", {
   expect_equal(f(1)$d_sigma, sqrt(k2 + f(1)$d^2 / (2 * 29)))
 })
 
+# One sample --------
+
+test_that("one-sample t and z intervals have the requested level", {
+  x <- as.numeric(scale(qnorm(ppoints(25)))) + 0.6
+  for (ci in c("t", "z")) {
+    q <- function(p) if (ci == "t") qt(p, 24) else qnorm(p)
+    res <- smd_calc(x, smd_ci = ci, alpha = 0.05, output = "data.frame")
+    expect_equal(res$upper.ci - res$estimate, q(.975) * res$SE)
+    expect_equal(res$estimate - res$lower.ci, q(.975) * res$SE)
+
+    # t_TOST reports 1 - 2 * alpha
+    tost <- t_TOST(x, eqb = 1, smd_ci = ci, alpha = 0.05)$effsize[2, ]
+    expect_equal(tost$conf.level, 0.90)
+    expect_equal(tost$upper.ci - tost$estimate, q(.95) * tost$SE)
+  }
+})
+
+test_that("trimmed one-sample SE grows with the size of the effect", {
+  k2 <- trim_rescale(0.2)^2 * 49 / (30 * 29)
+  res <- d_est_one(50, 2, 1, 0, type = "d", smd_ci = "nct", tr = 0.2)
+  expect_equal(res$d_sigma, sqrt(k2 + res$d^2 / (2 * 29)))
+})
+
+# Uncorrected estimates --------
+
+test_that("the SE is not inflated when bias correction is off", {
+  # d = 1.2, compared with the large-sample SE of each estimator
+  n <- 100
+  big <- function(k2, df, d = 1.2) sqrt(k2 + d^2 / (2 * df))
+  for (ci in c("nct", "goulet", "t", "z")) {
+    one <- d_est_one(n, 1.2, 1, 0, type = "d", smd_ci = ci)
+    expect_equal(one$d_sigma, big(1 / n, n - 1), tolerance = 0.03)
+
+    ind <- d_est_ind(n, n, 1.2, 0, 1, 1, type = "d", smd_ci = ci)
+    expect_equal(ind$d_sigma, big(2 / n, 2 * n - 2), tolerance = 0.03)
+
+    dz <- d_est_pair(n, 1.2, 0, 1, 1, 0.5, type = "d", smd_ci = ci)
+    expect_equal(dz$d_sigma, big(1 / n, n - 1), tolerance = 0.03)
+
+    rm <- d_est_pair(n, 1.2, 0, 1, 1, 0.5, type = "d", denom = "rm",
+                     smd_ci = ci)
+    expect_equal(rm$d_sigma, big(1 / n, rm$d_df), tolerance = 0.03)
+  }
+  avg <- d_est_ind(n, n, 1.2, 0, 1, 1, type = "d", var.equal = FALSE,
+                   smd_ci = "goulet")
+  expect_equal(avg$d_sigma, big(2 / n, 2 * n - 2), tolerance = 0.03)
+})
+
 # Coverage --------
 
 test_that("corrected intervals have near nominal coverage", {
@@ -141,6 +189,12 @@ test_that("corrected intervals have near nominal coverage", {
   expect_equal(covers(dz, TRUE, smd_ci = "goulet"), 0.9, tolerance = 0.04)
   expect_equal(covers(0.5, TRUE, denom = "rm", smd_ci = "nct"), 0.9,
                tolerance = 0.04)
+  one <- mean(replicate(1000, {
+    e <- smd_calc(rnorm(40, 1.2), smd_ci = "z", bias_correction = FALSE,
+                  alpha = 0.10, output = "data.frame")
+    e$lower.ci < 1.2 && e$upper.ci > 1.2
+  }))
+  expect_equal(one, 0.9, tolerance = 0.04)
   expect_equal(covers(0.5, FALSE, var.equal = TRUE, tr = 0.2, smd_ci = "z"),
                0.9, tolerance = 0.04)
   expect_equal(covers(0.5, FALSE, var.equal = FALSE, tr = 0.2, smd_ci = "nct"),

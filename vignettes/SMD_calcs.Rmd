@@ -88,6 +88,10 @@ the SMDs you report be included in the methods section.
 
 # Bias Correction (Hedges)
 
+Note: where $J$ appears in the standard error formulas below, it is always the
+exact correction factor for the given degrees of freedom, even when the estimate
+itself is not corrected (`bias_correction = FALSE`).
+
 For all SMD calculative approaches the bias correction was calculated as
 the following:
 
@@ -214,7 +218,7 @@ following:
 1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
 
 $$
-\sigma_{SMD} = \sqrt{\frac{df}{df-2} \cdot \frac{2}{\tilde n} (1+d^2 \cdot \frac{\tilde n}{2}) -\frac{d^2}{J}}
+\sigma_{SMD} = \sqrt{\frac{df}{df-2} \cdot \frac{2}{\tilde n} (1+d^2 \cdot \frac{\tilde n}{2}) -\frac{d^2}{J^2}}
 $$ 
 
 

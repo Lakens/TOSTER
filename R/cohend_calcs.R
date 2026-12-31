@@ -64,6 +64,9 @@ d_est_pair <- function(n,
     J = 1
   }
   cohend <-  cohend * J
+  # The SE formulas need the exact J even when the estimate is not bias
+  # corrected (J = 1 would overstate the SE)
+  J_se <- hedge_J(d_df)
 
   if(denom == "z"){
     if (type == 'g') {
@@ -103,17 +106,13 @@ d_est_pair <- function(n,
     d_lambda <- cohend * sqrt(n / (2*(1 - r12)))
 
     # Equation 4b Goulet-Pelletier and Cousineau, 2018
-    d_sigma = sqrt((d_df/(d_df-2)) * ((2*(1-r12))/n)*(1+cohend^2*(n/(2*(1-r12)))) - cohend^2/J^2)
+    d_sigma = sqrt((d_df/(d_df-2)) * ((2*(1-r12))/n)*(1+cohend^2*(n/(2*(1-r12)))) - cohend^2/J_se^2)
     if(denom == "z"){
       # d(z) is scaled by the SD of the differences, so r12 plays no further
-      # role. The exact J is needed even without bias correction of the estimate
+      # role
       d_lambda <- cohend * sqrt(n)
-      d_sigma2 <- 1/n + (1 - (d_df-2)/(d_df*hedge_J(d_df)^2)) * cohend^2
+      d_sigma2 <- 1/n + (1 - (d_df-2)/(d_df*J_se^2)) * cohend^2
       d_sigma <- sqrt(d_sigma2)
-    }
-    if(smd_ci == "nct" && denom != "rm"){
-      d_sigma2 =  1/n + (1 - (d_df-2)/(d_df*J^2)) * cohend^2
-      d_sigma = sqrt(d_sigma2)
     }
     if(denom %in% c("glass1","glass2")){
       d_lambda <- cohend / glass_scale
@@ -321,6 +320,9 @@ d_est_ind <- function(n1,
   } else {
     J = 1
   }
+  # The SE formulas need the exact J even when the estimate is not bias
+  # corrected (J = 1 would overstate the SE)
+  J_se <- hedge_J(d_df)
 
 
   if(denom %in% c("glass1","glass2")){
@@ -384,9 +386,6 @@ d_est_ind <- function(n1,
 
   # add options for cohend here
   if(smd_ci == "goulet"){
-  # For Glass's delta the exact J is needed here even when no bias correction is
-  # applied to the estimate (J = 1 would overstate the SE)
-  J_se <- if (denom %in% c("glass1", "glass2")) hedge_J(d_df) else J
   d_sigma = sqrt((d_df/(d_df-2)) * (2/ntilde) *(1+cohend^2*(ntilde/2)) - cohend^2/J_se^2)
   # Confidence interval of the SMD from Goulet-Pelletier & Cousineau
   tlow <- qt(1 / 2 - (1-alpha*2) / 2, df = d_df, ncp = d_lambda)
@@ -408,7 +407,7 @@ d_est_ind <- function(n1,
       d_sigma = sqrt(d_sigma2)
     } else {
       if (var.equal) {
-        d_sigma2 =  1/n1 + 1/n2 + (1 - (d_df-2)/(d_df*J^2)) * cohend^2
+        d_sigma2 =  1/n1 + 1/n2 + (1 - (d_df-2)/(d_df*J_se^2)) * cohend^2
         d_sigma = sqrt(d_sigma2)
       } else{
         d_sigma2 = cohend^2 * (sd1^4 / (n1-1) + sd2^4 / (n2-1)) / (8*denomSD^4) +
@@ -605,17 +604,16 @@ d_est_one <- function(n,
   if (tr > 0) {
     # Noncentrality: lambda = (trimmed mean diff / Winsorized SE)
     # SE_trimmed = sd / sqrt(h) * sqrt((n-1)/(h-1)) for Yuen adjustment
-    SE_yuen <- sd / sqrt(h) * sqrt((n - 1) / (h - 1))
+    SE_yuen <- sqrt(yuen_se2(sd, n, h))
     d_lambda <- abs(mu - testValue) / SE_yuen
     # SE of d_R: uses the noncentral-t approximation with trimming
     d_unscaled <- cohend / (cg * J)  # remove cg and J to get raw ratio
-    d_sigma <- cg * sqrt(1 / h * ((n - 1) / (h - 1))) *
-      sqrt(d_unscaled^2 / (2 * (h - 1)) + 1)
-    d_sigma <- d_sigma * J
+    d_sigma <- cg * J *
+      sqrt((SE_yuen / sd)^2 + d_unscaled^2 / (2 * (h - 1)))
   } else {
     d_lambda <- cohend * sqrt(n)
     if(smd_ci == "goulet"){
-      d_sigma = sqrt((df/(df-2)) * (1/n) *(1+cohend^2*(n/1)) - cohend^2/J^2)
+      d_sigma = sqrt((df/(df-2)) * (1/n) *(1+cohend^2*(n/1)) - cohend^2/hedge_J(df)^2)
     } else {
       d_sigma = sqrt(1/n + (cohend^2/(2*n)))
     }
@@ -662,13 +660,13 @@ d_est_one <- function(n,
   }
 
   if(smd_ci == "t"){
-    dlow <- cohend - qt(1-alpha/2,d_df)*d_sigma
-    dhigh <- cohend + qt(1-alpha/2,d_df)*d_sigma
+    dlow <- cohend - qt(1-alpha,d_df)*d_sigma
+    dhigh <- cohend + qt(1-alpha,d_df)*d_sigma
   }
 
   if(smd_ci == "z"){
-    dlow <- cohend - qnorm(1-alpha/2)*d_sigma
-    dhigh <- cohend + qnorm(1-alpha/2)*d_sigma
+    dlow <- cohend - qnorm(1-alpha)*d_sigma
+    dhigh <- cohend + qnorm(1-alpha)*d_sigma
   }
 
   if ((mu-testValue) < 0) {
