@@ -157,6 +157,14 @@ NEWS
 
 ## Bug Fixes
 
+- SMD consonance plots now use the same limits as the reported intervals (#133).
+  `"nct"` curves were missing the bias correction, and plots failed for
+  `"goulet"` when the effect was exactly zero.
+- `smd_calc()`, `t_TOST()`, and `tsum_TOST()` now give a message suggesting a
+  bootstrap interval in cases where the analytic SMD interval can be too narrow:
+  d(rm) and trimmed paired SMDs with a correlation above 0.7, and trimmed SMDs
+  with fewer than 10 observations left in a group (#130, #131, #132).
+
 - Fixed confidence intervals for Glass's delta, which did not correctly use the
   SD of the group (or condition) that is not in the denominator (#129). Point
   estimates are unchanged except where noted, but intervals can change

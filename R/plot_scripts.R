@@ -44,6 +44,7 @@ d_curv = function (TOST_res,
             t_stat = TOST_res$smd$t_stat,
             #hn = TOST_res$smd$hn,
             smd_ci = TOST_res$smd$smd_ci,
+            ci_scale = TOST_res$smd$ci_scale,
             alpha = 1 - i
           )
       )

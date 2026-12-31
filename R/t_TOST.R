@@ -315,6 +315,10 @@ t_TOST.default = function(x,
 
   }
 
+  if(denom == "rm" && paired == TRUE && !missing(y)){
+    smd_ci_note(denom, n = n, r12 = r12, boot_fun = "boot_t_TOST()")
+  }
+
   if(!missing(eqb)){
     if(!is.numeric(eqb) || length(eqb) > 2){
       stop(

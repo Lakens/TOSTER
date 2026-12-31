@@ -116,6 +116,9 @@ d_est_pair <- function(n,
     }
   }
 
+  # Multiplier that moves limits from the t (or noncentrality) scale to the SMD
+  # scale. Returned so that plots use the same limits as the results
+  ci_scale <- NULL
   if(smd_ci == "goulet"){
 
   # Get cohend confidence interval
@@ -126,30 +129,27 @@ d_est_pair <- function(n,
                                df = d_df,
                                ncp = d_lambda))
   if (denom %in% c("glass1", "glass2")) {
-    dlow <- tlow * glass_scale
-    dhigh <- thigh * glass_scale
+    ci_scale <- glass_scale
   } else if (denom == "z") {
-    dlow <- tlow / sqrt(n)
-    dhigh <- thigh / sqrt(n)
+    ci_scale <- 1 / sqrt(n)
   } else {
-    dlow <- tlow * sqrt(2 * (1 - r12) / n)
-    dhigh <- thigh * sqrt(2 * (1 - r12) / n)
+    ci_scale <- sqrt(2 * (1 - r12) / n)
   }
+  dlow <- tlow * ci_scale
+  dhigh <- thigh * ci_scale
   }
 
   if(smd_ci == "nct"){
     if (denom %in% c("glass1", "glass2")) {
       t_stat <- abs(m1 - m2) / (glass_scale * d_denom / cg)
       ts <- get_ncp_t2(t_stat, d_df, conf.level = 1-alpha*2)
-      dlow <- ts[1] * glass_scale * J
-      dhigh <- ts[2] * glass_scale * J
+      ci_scale <- glass_scale * J
     } else if (tr > 0) {
       SE1 <- d_denom / sqrt(h) * sqrt((n - 1) / (h - 1))
       t_stat <- abs(m1 - m2) / SE1
       ts <- get_ncp_t2(t_stat, d_df, conf.level = 1-alpha*2)
       conv_factor <- cg * (1 / sqrt(h)) * sqrt((n - 1) / (h - 1))
-      dlow <- ts[1] * conv_factor * J
-      dhigh <- ts[2] * conv_factor * J
+      ci_scale <- conv_factor * J
     } else {
       if(denom == "rm"){
         # d(rm) = t * sqrt(2*(1-r12)/n), so the limits for the noncentrality
@@ -162,9 +162,10 @@ d_est_pair <- function(n,
       }
 
       ts <- get_ncp_t2(t_stat, d_df, conf.level = 1-alpha*2)
-      dlow <- ts[1] * sqrt(hn) * J
-      dhigh <- ts[2] * sqrt(hn) * J
+      ci_scale <- sqrt(hn) * J
     }
+    dlow <- ts[1] * ci_scale
+    dhigh <- ts[2] * ci_scale
   } else{
     t_stat = NULL
     hn = NULL
@@ -209,7 +210,8 @@ d_est_pair <- function(n,
     ntilde = n,
     r12 = r12,
     t_stat = t_stat,
-    smd_ci = smd_ci
+    smd_ci = smd_ci,
+    ci_scale = ci_scale
   ))
 }
 
@@ -367,14 +369,17 @@ d_est_ind <- function(n1,
     d_lambda <- cohend * sqrt(ntilde/2)
   }
 
-  # add options for cohend here
+  # Multiplier that moves limits from the t (or noncentrality) scale to the SMD
+  # scale. Returned so that plots use the same limits as the results
+  ci_scale <- NULL
   if(smd_ci == "goulet"){
   d_sigma = sqrt((d_df/(d_df-2)) * (2/ntilde) *(1+cohend^2*(ntilde/2)) - cohend^2/J_se^2)
   # Confidence interval of the SMD from Goulet-Pelletier & Cousineau
   tlow <- qt(1 / 2 - (1-alpha*2) / 2, df = d_df, ncp = d_lambda)
   thigh <- qt(1 / 2 + (1-alpha*2) / 2, df = d_df, ncp = d_lambda)
-  dlow <- tlow * sqrt(2/ntilde)
-  dhigh <- thigh * sqrt(2/ntilde)
+  ci_scale <- sqrt(2/ntilde)
+  dlow <- tlow * ci_scale
+  dhigh <- thigh * ci_scale
   } else if (tr == 0) {
     if (denom %in% c("glass1", "glass2")) {
       N = n1 + n2
@@ -399,16 +404,13 @@ d_est_ind <- function(n1,
       ts <- get_ncp_t2(t_stat, d_df, conf.level = 1-alpha*2)
       if (var.equal && !(denom %in% c("glass1", "glass2"))) {
         conv <- cg * sqrt((h1 + h2) * (N - 2) / (h1 * h2 * (h1 + h2 - 2)))
-        dlow <- ts[1] * conv * J
-        dhigh <- ts[2] * conv * J
+        ci_scale <- conv * J
       } else if (denom %in% c("glass1", "glass2")) {
-        dlow <- ts[1] * glass_scale * J
-        dhigh <- ts[2] * glass_scale * J
+        ci_scale <- glass_scale * J
       } else {
         # Welch avg
         conv <- cg * SE1 / denomSD
-        dlow <- ts[1] * conv * J
-        dhigh <- ts[2] * conv * J
+        ci_scale <- conv * J
       }
     } else {
       if( !(denom %in% c("glass1","glass2"))){
@@ -427,9 +429,10 @@ d_est_ind <- function(n1,
         t_stat = abs(m1-m2)/SE1
         ts <- get_ncp_t2(t_stat, d_df, conf.level = 1-alpha*2)
       }
-      dlow <- ts[1] * sqrt(hn) * J
-      dhigh <- ts[2] * sqrt(hn) * J
+      ci_scale <- sqrt(hn) * J
     }
+    dlow <- ts[1] * ci_scale
+    dhigh <- ts[2] * ci_scale
   } else {
     t_stat = NULL
     hn = NULL
@@ -474,7 +477,8 @@ d_est_ind <- function(n1,
     d_denom = denomSD,
     ntilde = ntilde,
     t_stat = t_stat,
-    smd_ci = smd_ci
+    smd_ci = smd_ci,
+    ci_scale = ci_scale
   ))
 }
 
@@ -486,7 +490,8 @@ d_CI = function(d,
                 t_stat,
                 #hn,
                 alpha,
-                smd_ci = "goulet"){
+                smd_ci = "goulet",
+                ci_scale = NULL){
   d_lambda = lambda
   d_df = df
   cohend = d
@@ -506,18 +511,19 @@ d_CI = function(d,
        ncp = d_lambda)
   })
 
-  dlow <- tlow / d_lambda * cohend
-  dhigh <- thigh / d_lambda * cohend
-  } else{
-    hn = d_lambda
+  # Fall back on the ratio when only d and lambda are known (e.g., plot_smd)
+  if(is.null(ci_scale)) ci_scale <- cohend / d_lambda
+  dlow <- tlow * ci_scale
+  dhigh <- thigh * ci_scale
   }
 
   if(smd_ci == "nct"){
     ts <- get_ncp_t2(t_stat, d_df, conf.level = 1 / 2 + (1-alpha*2) / 2)
     #MBESS::conf.limits.nct(t_stat, d_df, conf.level = (1 - alpha),
     #                       sup.int.warns = TRUE)
-    dlow <- ts[1] * sqrt(hn)
-    dhigh <- ts[2] * sqrt(hn)
+    if(is.null(ci_scale)) ci_scale <- sqrt(d_lambda)
+    dlow <- ts[1] * ci_scale
+    dhigh <- ts[2] * ci_scale
   }
 
   if(smd_ci == "t"){
@@ -587,6 +593,9 @@ d_est_one <- function(n,
     }
   }
 
+  # Multiplier that moves limits from the t (or noncentrality) scale to the SMD
+  # scale. Returned so that plots use the same limits as the results
+  ci_scale <- NULL
   if(smd_ci == "goulet"){
   #d_sigma = sqrt((df + 1)/(df - 1)*(2/n)*(1 + cohend^2/8))
 
@@ -597,8 +606,9 @@ d_est_one <- function(n,
   thigh <- suppressWarnings(qt(1 / 2 + (1-alpha*2) / 2,
                                df =   d_df,
                                ncp = d_lambda))
-  dlow <- tlow / sqrt(n)
-  dhigh <- thigh / sqrt(n)
+  ci_scale <- 1 / sqrt(n)
+  dlow <- tlow * ci_scale
+  dhigh <- thigh * ci_scale
   }
 
   if(smd_ci == "nct"){
@@ -608,15 +618,15 @@ d_est_one <- function(n,
       ts <- get_ncp_t2(t_stat, d_df, conf.level = 1-alpha*2)
       # Convert noncentrality to delta_R
       conv_factor <- cg * (1 / sqrt(h)) * sqrt((n - 1) / (h - 1))
-      dlow <- ts[1] * conv_factor * J
-      dhigh <- ts[2] * conv_factor * J
+      ci_scale <- conv_factor * J
     } else {
       SE1 <- sd / sqrt(n)
       t_stat = abs(mu-testValue) / SE1
       ts <- get_ncp_t2(t_stat, d_df, conf.level = 1-alpha*2)
-      dlow <- ts[1] * sqrt(hn)*J
-      dhigh <- ts[2] * sqrt(hn)*J
+      ci_scale <- sqrt(hn) * J
     }
+    dlow <- ts[1] * ci_scale
+    dhigh <- ts[2] * ci_scale
   } else {
     t_stat = NULL
     hn = NULL
@@ -657,7 +667,8 @@ d_est_one <- function(n,
     d_denom = sd,
     ntilde = n,
     t_stat = t_stat,
-    smd_ci = smd_ci
+    smd_ci = smd_ci,
+    ci_scale = ci_scale
   ))
 }
 
@@ -1044,3 +1055,44 @@ resolve_denom <- function(denom,
 }
 
 utils::globalVariables(c("sd1"))
+
+# Internal helper: Notes for SMD intervals known to have poor coverage (#130,
+# #131, #132). Returns NULL or a character string.
+smd_ci_note_text <- function(denom, n, r12 = NULL, tr = 0) {
+  paired <- !is.null(r12) && !is.na(r12)
+  if (denom == "rm" && paired && r12 > 0.7) {
+    return(paste0("The confidence interval for Cohen's d(rm) may be too narrow ",
+                  "when the correlation is high (r = ", round(r12, 2), ")."))
+  }
+  if (tr > 0 && denom != "rm") {
+    if (paired && r12 > 0.7) {
+      return(paste0("Confidence intervals for trimmed paired SMDs may be too narrow ",
+                    "when the correlation is high (r = ", round(r12, 2), ")."))
+    }
+    if (min(trim_h(n, tr)) < 10) {
+      return(paste0("Confidence intervals for trimmed SMDs may be too narrow when ",
+                    "fewer than 10 observations remain after trimming."))
+    }
+  }
+  NULL
+}
+
+# The message has its own class so that the bootstrap functions, which call the
+# analytic functions many times, can silence it without hiding other messages
+smd_ci_note <- function(..., boot_fun = "boot_smd_calc()") {
+  txt <- smd_ci_note_text(...)
+  if (!is.null(txt)) {
+    message(structure(
+      class = c("toster_ci_note", "message", "condition"),
+      list(message = paste0(txt, " Consider a bootstrap interval with ",
+                            boot_fun, ".\n"),
+           call = NULL)))
+  }
+  invisible(NULL)
+}
+
+quiet_ci_note <- function(expr) {
+  withCallingHandlers(
+    expr,
+    toster_ci_note = function(cnd) invokeRestart("muffleMessage"))
+}

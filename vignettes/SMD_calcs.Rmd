@@ -490,6 +490,13 @@ $$
 
 # Confidence Intervals
 
+The analytic intervals below are approximations. In simulations, they were too
+narrow for Cohen's d(rm) and trimmed paired SMDs when the correlation was high,
+and for trimmed SMDs in very small samples. `TOSTER` gives a message in these
+cases. Bootstrap intervals (`boot_smd_calc`) were usually closer to the nominal
+level, but no method is reliable in very small samples. With about 10
+observations, the central t method tends to give intervals that are too wide.
+
 For the SMDs calculated in this package we use the non-central *t*
 method, those outlined by @Goulet_2018, and approximate methods using the *t* and normal distributions. These calculations are only
 approximations and newer formulations may provide better coverage

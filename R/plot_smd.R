@@ -132,6 +132,10 @@ plot_smd <- function(d,
     stop("lambda must be provided when smd_ci is set to goulet.")
   }
 
+  if(smd_ci == "goulet" && isTRUE(lambda == 0)){
+    stop("The goulet method cannot be used when lambda is 0, because the limits cannot be scaled from d and lambda alone. Use smd_ci = 't' or 'z' instead.")
+  }
+
   if(is.null(sigma) && smd_ci %in% c("t","z")){
     stop("sigma must be provided when smd_ci is the t, z, and nct methods.")
   }
