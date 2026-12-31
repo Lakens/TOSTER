@@ -47,7 +47,7 @@ d_est_pair <- function(n,
     hn <- glass_scale^2
   }
   cohend = cg * abs(m1-m2) / d_denom
-  if(smd_ci == "goulet" && !(denom %in% c("glass1", "glass2"))){
+  if(smd_ci == "goulet" && denom == "rm"){
     d_df = 2*(n)-2
   } else {
     if (tr > 0) {
@@ -89,12 +89,11 @@ d_est_pair <- function(n,
     # For trimmed paired, use h-based SE and noncentrality
     if (denom == "z") {
       # Yuen-adjusted SE for differences
-      SE_yuen <- d_denom / sqrt(h) * sqrt((n - 1) / (h - 1))
+      SE_yuen <- sqrt(yuen_se2(d_denom, n, h))
       d_lambda <- abs(m1 - m2) / SE_yuen
       d_unscaled <- cohend / (cg * J)
-      d_sigma <- cg * sqrt(1 / h * ((n - 1) / (h - 1))) *
-        sqrt(d_unscaled^2 / (2 * (h - 1)) + 1)
-      d_sigma <- d_sigma * J
+      d_sigma <- cg * J *
+        sqrt((SE_yuen / d_denom)^2 + d_unscaled^2 / (2 * (h - 1)))
     } else if (denom %in% c("glass1", "glass2")) {
       d_lambda <- cohend / glass_scale
       d_unscaled <- cohend / (cg * J)
@@ -106,7 +105,11 @@ d_est_pair <- function(n,
     # Equation 4b Goulet-Pelletier and Cousineau, 2018
     d_sigma = sqrt((d_df/(d_df-2)) * ((2*(1-r12))/n)*(1+cohend^2*(n/(2*(1-r12)))) - cohend^2/J^2)
     if(denom == "z"){
-      d_sigma = d_sigma * sqrt(2*(1-r12))
+      # d(z) is scaled by the SD of the differences, so r12 plays no further
+      # role. The exact J is needed even without bias correction of the estimate
+      d_lambda <- cohend * sqrt(n)
+      d_sigma2 <- 1/n + (1 - (d_df-2)/(d_df*hedge_J(d_df)^2)) * cohend^2
+      d_sigma <- sqrt(d_sigma2)
     }
     if(smd_ci == "nct" && denom != "rm"){
       d_sigma2 =  1/n + (1 - (d_df-2)/(d_df*J^2)) * cohend^2
@@ -131,6 +134,9 @@ d_est_pair <- function(n,
   if (denom %in% c("glass1", "glass2")) {
     dlow <- tlow * glass_scale
     dhigh <- thigh * glass_scale
+  } else if (denom == "z") {
+    dlow <- tlow / sqrt(n)
+    dhigh <- thigh / sqrt(n)
   } else if (m1 == m2) {
     dlow <- (tlow * (2 * n)) / (sqrt(d_df) * sqrt(2 * n))
     dhigh <- (thigh * (2 * n)) / (sqrt(d_df) * sqrt(2 * n))
@@ -155,7 +161,10 @@ d_est_pair <- function(n,
       dhigh <- ts[2] * conv_factor * J
     } else {
       if(denom == "rm"){
-        t_stat <- (abs(m1 - m2) / (sqrt((sd1^2 + sd2^2)-(2*r12*sd1*sd2))/sqrt(n))) * sqrt(2*(1-r12))
+        # d(rm) = t * sqrt(2*(1-r12)/n), so the limits for the noncentrality
+        # parameter (not the t statistic) are rescaled by the correlation
+        t_stat <- abs(m1 - m2) / (sdif / sqrt(n))
+        hn <- 2*(1-r12) / n
       }else{
         SE1 <- d_denom / sqrt(n)
         t_stat = abs(m1 - m2) / SE1
@@ -185,7 +194,7 @@ d_est_pair <- function(n,
     tdlow <- dlow
     dlow <- dhigh * -1
     dhigh <- tdlow * -1
-    if (tr > 0 || denom %in% c("glass1", "glass2")) {
+    if (tr > 0 || denom != "rm") {
       d_lambda <- -d_lambda
     } else {
       d_lambda <- cohend * sqrt(n / (2*(1 - r12)))
@@ -246,8 +255,10 @@ d_est_ind <- function(n1,
     denomSD <- sqrt((sd1^2 + sd2^2)/2) #calculate sd root mean squared for Welch's t-test
     if (tr > 0) {
       # Welch-Satterthwaite with Winsorized variances and h
-      d_df1 = (sd1^2/h1 + sd2^2/h2)^2
-      d_df2 = (sd1^2/h1)^2/(h1-1) + (sd2^2/h2)^2/(h2-1)
+      v1 <- yuen_se2(sd1, n1, h1)
+      v2 <- yuen_se2(sd2, n2, h2)
+      d_df1 = (v1 + v2)^2
+      d_df2 = v1^2/(h1-1) + v2^2/(h2-1)
       d_df = d_df1/d_df2
       hn <- (2 * (h2 * sd1^2 + h1 * sd2^2)) / (h1 * h2 * (sd1^2 + sd2^2))
     } else {
@@ -346,20 +357,18 @@ d_est_ind <- function(n1,
       SE1 <- S_tilde * sqrt(1/h1 + 1/h2)
       d_lambda <- abs(m1 - m2) / SE1
       conv <- cg * sqrt((h1 + h2) * (N - 2) / (h1 * h2 * (h1 + h2 - 2)))
-      d_sigma <- conv * sqrt(d_unscaled^2 / (2 * (h1 + h2 - 2)) + (h1 + h2) / (h1 * h2))
-      d_sigma <- d_sigma * J
+      # conv already contains the sample sizes, so it is not applied to them twice
+      d_sigma <- J * sqrt(conv^2 + cg^2 * d_unscaled^2 / (2 * (h1 + h2 - 2)))
     } else if (denom %in% c("glass1", "glass2")) {
       SE1 <- glass_scale * denomSD / cg
       d_lambda <- cohend / glass_scale
       d_sigma <- J * sqrt(hn + cg^2 * d_unscaled^2/(2*(h_glass-1)))
     } else {
       # avg (Welch) with trimming
-      se1 <- sqrt(sd1^2 / h1)
-      se2 <- sqrt(sd2^2 / h2)
-      SE1 <- sqrt(se1^2 + se2^2)
+      SE1 <- sqrt(yuen_se2(sd1, n1, h1) + yuen_se2(sd2, n2, h2))
       d_lambda <- abs(m1 - m2) / SE1
       d_sigma2 <- cg^2 * (d_unscaled^2 * (sd1^4 / (h1-1) + sd2^4 / (h2-1)) / (8*denomSD^4) +
-        (sd1^2 / (h1-1) + sd2^2 / (h2-1)) / denomSD^2)
+        SE1^2 / denomSD^2)
       d_sigma <- sqrt(d_sigma2) * J
     }
   } else {

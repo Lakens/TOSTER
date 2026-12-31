@@ -172,6 +172,17 @@ NEWS
   - Trimmed (`tr > 0`): the standard error and all intervals now include the
     Winsorized variance of both groups and the adjustment for trimming.
 
+- Fixed standard errors and confidence intervals for other SMDs:
+  - Cohen's d(z): the standard error for `"goulet"`, `"t"`, and `"z"`, and the
+    `"goulet"` limits, were only correct when the correlation was 0.5. They now
+    depend only on the differences. `"goulet"` uses `n - 1` degrees of freedom
+    (previously `2n - 2`), so its bias-corrected estimate changes slightly.
+  - Cohen's d(rm): `"nct"` limits are now scaled by the correlation, so they are
+    narrower when it is above 0.5 and wider when it is below 0.5. They now
+    closely agree with `effectsize::repeated_measures_d()` rather than `MOTE`.
+  - Trimmed (`tr > 0`) SMDs: corrected the standard error for the pooled SD,
+    average SD, and d(z), and the `"nct"` limits for the average SD.
+
 - `boot_compare_cor()` no longer errors when `alternative` or `method` is left
   at its default; the arguments are now matched before they are used.
 

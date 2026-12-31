@@ -67,7 +67,7 @@ The default option in the package is the nct type of confidence intervals.
 We have created an argument for all TOST functions 
 (`tsum_TOST` and `t_TOST`) named `smd_ci` 
 which allow the user to specify "goulet" (for the @Cousineau2021 method), 
-"nct" (this will approximately match the results of @MOTE and @effectsize), 
+"nct" (this will approximately match the results of @MOTE and @effectsize; for Cohen's d(rm) it only matches the latter), 
 "t" (central t method), or "z" (normal method).
 We would  recommend using "nct" as the default for any analysis but as @viechtbauer2007approximate points out the approximate methods usually suffice.
 It is important to remember that all of these methods are only *approximations*
@@ -313,15 +313,7 @@ $$
 d_{z} = \frac {\bar{x}_1 - \bar{x}_2} {s_{diff}}
 $$
 
-The degrees of freedom for Cohen's d(z) is the following:
-
-1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
-
-$$
-df = 2 \cdot (N_{pairs}-1)
-$$
-
-2. Under all other methods (nct, t, or z):
+The degrees of freedom for Cohen's d(z) is the following^[@Cousineau2021 use $2 \cdot (N_{pairs}-1)$ degrees of freedom. Because the denominator of d(z) is the SD of $N$ difference scores, `TOSTER` uses $N - 1$ for all methods.]:
 
 $$
 df = N - 1
@@ -332,7 +324,7 @@ The non-centrality parameter ($\lambda$) is calculated as the following:
 1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
 
 $$
-\lambda = d_{z} \cdot \sqrt \frac{N_{pairs}}{2 \cdot (1-r_{12})}
+\lambda = d_{z} \cdot \sqrt{N_{pairs}}
 $$
 
 2. Under all other methods (nct, t, or z):
@@ -342,15 +334,7 @@ $$
 $$
 
 The standard error ($\sigma$) of Cohen's d(z) is calculated as the
-following:
-
-1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
-
-$$
-\sigma_{SMD} = \sqrt{\frac{df}{df-2} \cdot \frac{2 \cdot (1-r_{12})}{n} \cdot (1+d^2 \cdot \frac{n}{2 \cdot (1-r_{12})}) -\frac{d^2}{J^2}} \space \times \space \sqrt {2 \cdot (1-r_{12})}
-$$
-
-2. Under all other methods (nct, t, or z) it calculated using the "unbiased" estimate from @viechtbauer2007approximate (table 1; equation 26)^[This assumes degrees of freedom of N-1]:
+following, using the "unbiased" estimate from @viechtbauer2007approximate (table 1; equation 26)^[This assumes degrees of freedom of N-1]:
 
 $$
 \sigma_{SMD} = \sqrt{\frac{1}{N} + (1 - \frac{df-2}{df \cdot J^2}) \cdot d_z^2}
@@ -404,7 +388,7 @@ $$
 2. Under all other methods (nct, t, or z):
 
 $$
-\lambda = \frac{1}{n}
+\lambda = \frac{2 \cdot (1-r_{12})}{n}
 $$
 
 The standard error ($\sigma$) of Cohen's d(rm) is calculated as the
