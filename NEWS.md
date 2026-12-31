@@ -157,51 +157,23 @@ NEWS
 
 ## Bug Fixes
 
-- SMD consonance plots now use the same limits as the reported intervals (#133).
-  `"nct"` curves were missing the bias correction, and plots failed for
-  `"goulet"` when the effect was exactly zero.
-- `smd_calc()`, `t_TOST()`, and `tsum_TOST()` now give a message suggesting a
-  bootstrap interval in cases where the analytic SMD interval can be too narrow:
-  d(rm) and trimmed paired SMDs with a correlation above 0.7, and trimmed SMDs
-  with fewer than 10 observations left in a group (#130, #131, #132).
-
-- Fixed confidence intervals for Glass's delta, which did not correctly use the
-  SD of the group (or condition) that is not in the denominator (#129). Point
-  estimates are unchanged except where noted, but intervals can change
-  substantially when the SDs differ.
-  - Independent samples: `"nct"` and `"goulet"` limits now carry the ratio of the
-    SDs, and `"nct"` uses `n_c - 1` degrees of freedom (previously
-    `n1 + n2 - 2`), which also applies to `smd_calc(test_method = "t")`. The
-    `"goulet"` standard error is corrected as well.
-  - Paired samples: `"nct"` and `"goulet"` limits now use the SD of the
-    differences. `"goulet"` uses `n - 1` degrees of freedom (previously
-    `2n - 2`), so its bias-corrected estimate changes slightly and now matches
-    the other methods.
-  - Trimmed (`tr > 0`): the standard error and all intervals now include the
-    Winsorized variance of both groups and the adjustment for trimming.
-
-- Fixed standard errors and confidence intervals for other SMDs:
-  - Cohen's d(z): the standard error for `"goulet"`, `"t"`, and `"z"`, and the
-    `"goulet"` limits, were only correct when the correlation was 0.5. They now
-    depend only on the differences. `"goulet"` uses `n - 1` degrees of freedom
-    (previously `2n - 2`), so its bias-corrected estimate changes slightly.
-  - Cohen's d(rm): `"nct"` limits are now scaled by the correlation, so they are
-    narrower when it is above 0.5 and wider when it is below 0.5. They now
-    closely agree with `effectsize::repeated_measures_d()` rather than `MOTE`.
-  - One-sample `"t"` and `"z"` intervals were too wide because alpha was halved
-    twice (e.g., a 95% interval was about 97.5%).
-  - Standard errors were too large with `bias_correction = FALSE` for Cohen's d
-    with a pooled SD, d(z) with `"nct"`, d(rm), and all `"goulet"` standard
-    errors. This also affected the `"t"` and `"z"` intervals and `smd_calc()`
-    p-values that use these standard errors.
-  - `"goulet"` intervals for independent samples: the noncentrality formulas for
-    the average SD and pooled SD were swapped, which affected results when both
-    the sample sizes and SDs differed. The average SD standard error is also
-    corrected.
-  - `"goulet"` intervals were far too wide for one-sample and d(rm) effects of
-    exactly zero.
-  - Trimmed (`tr > 0`) SMDs: corrected the standard error for the pooled SD,
-    average SD, d(z), and one-sample designs, and the `"nct"` limits for the average SD.
+- Corrected standard errors and confidence intervals for several SMDs. Raw-scale
+  results are unaffected, but SMD intervals and `smd_calc()` p-values can change.
+  - Glass's delta: intervals now use the SDs of both groups, or of the
+    differences for paired data (#129).
+  - Cohen's d(z): `"goulet"`, `"t"`, and `"z"` results were only correct when the
+    correlation was 0.5.
+  - Cohen's d(rm): `"nct"` intervals now account for the correlation. They agree
+    with `effectsize`, but no longer with `MOTE`.
+  - Average SD: `"goulet"` intervals were wrong with unequal sample sizes and SDs.
+  - One-sample `"t"` and `"z"` intervals were too wide.
+  - Standard errors were too large for some SMDs with `bias_correction = FALSE`,
+    and incorrect for trimmed SMDs (`tr > 0`).
+  - `"goulet"` now uses `n - 1` degrees of freedom for d(z) and paired Glass's
+    delta, which slightly changes their bias-corrected estimates.
+- SMD plots now match the reported intervals (#133).
+- `smd_calc()`, `t_TOST()`, and `tsum_TOST()` now suggest a bootstrap interval
+  when the analytic SMD interval may be too narrow (#130, #131, #132).
 
 - `boot_compare_cor()` no longer errors when `alternative` or `method` is left
   at its default; the arguments are now matched before they are used.
