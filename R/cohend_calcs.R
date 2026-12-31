@@ -1,9 +1,4 @@
 
-harm_mean = function(n1,n2){
-ntilde = (2*n1*n2)/(n1+n2)
-return(ntilde)
-}
-
 d_est_pair <- function(n,
                        m1,
                        m2,
@@ -136,12 +131,9 @@ d_est_pair <- function(n,
   } else if (denom == "z") {
     dlow <- tlow / sqrt(n)
     dhigh <- thigh / sqrt(n)
-  } else if (m1 == m2) {
-    dlow <- (tlow * (2 * n)) / (sqrt(d_df) * sqrt(2 * n))
-    dhigh <- (thigh * (2 * n)) / (sqrt(d_df) * sqrt(2 * n))
   } else {
-    dlow <- tlow / d_lambda * cohend
-    dhigh <- thigh / d_lambda * cohend
+    dlow <- tlow * sqrt(2 * (1 - r12) / n)
+    dhigh <- thigh * sqrt(2 * (1 - r12) / n)
   }
   }
 
@@ -308,11 +300,9 @@ d_est_ind <- function(n1,
   d <- cg * abs(m1-m2)/denomSD # Cohen's d (or robust version)
 
   cohend = d
-  if (denom %in% c("glass1", "glass2")) {
-    ntilde <- 2 / hn
-  } else {
-    ntilde <- harm_mean(n1,n2)
-  }
+  # hn is the squared SE of the mean difference in units of the denominator.
+  # With a pooled SD this is the harmonic mean of n1 and n2
+  ntilde <- 2 / hn
 
   # Compute unbiased Hedges's g
   if(type == "g"){
@@ -374,14 +364,7 @@ d_est_ind <- function(n1,
       d_sigma <- sqrt(d_sigma2) * J
     }
   } else {
-    if(var.equal == TRUE && !(denom %in% c("glass1","glass2"))){
-      mult_lamb = sqrt((n1*n2*(sd1^2 + sd2^2))/(2*(n2*sd1^2 + n1*sd2^2)))
-      d_lambda = cohend * mult_lamb
-    } else if(denom %in% c("glass1","glass2")){
-      d_lambda <- cohend * sqrt(ntilde/2)
-    } else {
-      d_lambda <- cohend * sqrt(ntilde/2)
-    }
+    d_lambda <- cohend * sqrt(ntilde/2)
   }
 
   # add options for cohend here
@@ -390,16 +373,8 @@ d_est_ind <- function(n1,
   # Confidence interval of the SMD from Goulet-Pelletier & Cousineau
   tlow <- qt(1 / 2 - (1-alpha*2) / 2, df = d_df, ncp = d_lambda)
   thigh <- qt(1 / 2 + (1-alpha*2) / 2, df = d_df, ncp = d_lambda)
-  if(denom %in% c("glass1", "glass2")) {
-    dlow <- tlow * glass_scale
-    dhigh <- thigh * glass_scale
-  } else if(m1 == m2) {
-    dlow <- (tlow*(n1+n2)) / (sqrt(d_df) * sqrt(n1*n2))
-    dhigh <- (thigh*(n1+n2)) / (sqrt(d_df) * sqrt(n1*n2))
-  } else {
-    dlow <- tlow / d_lambda * cohend
-    dhigh <- thigh / d_lambda * cohend
-  }
+  dlow <- tlow * sqrt(2/ntilde)
+  dhigh <- thigh * sqrt(2/ntilde)
   } else if (tr == 0) {
     if (denom %in% c("glass1", "glass2")) {
       N = n1 + n2
@@ -477,14 +452,7 @@ d_est_ind <- function(n1,
     dhigh <- tdlow * -1
     t_stat = -1*t_stat
     if (tr == 0) {
-      if(var.equal == TRUE && !(denom %in% c("glass1","glass2"))){
-        mult_lamb = sqrt((n1*n2*(sd1^2 + sd2^2))/(2*(n2*sd1^2 + n1*sd2^2)))
-        d_lambda = cohend * mult_lamb
-      } else if(denom %in% c("glass1","glass2")){
-        d_lambda <- cohend * sqrt(ntilde/2)
-      } else {
-        d_lambda <- cohend * sqrt(ntilde/2)
-      }
+      d_lambda <- cohend * sqrt(ntilde/2)
     } else {
       d_lambda <- -d_lambda
     }
@@ -629,13 +597,8 @@ d_est_one <- function(n,
   thigh <- suppressWarnings(qt(1 / 2 + (1-alpha*2) / 2,
                                df =   d_df,
                                ncp = d_lambda))
-  if((mu-testValue) == 0) {
-    dlow <- (tlow*(2*n)) / (sqrt(d_df) * sqrt(2*n))
-    dhigh <- (thigh*(2*n)) / (sqrt(d_df) * sqrt(2*n))
-  } else {
-    dlow <- tlow / d_lambda * cohend
-    dhigh <- thigh / d_lambda * cohend
-  }
+  dlow <- tlow / sqrt(n)
+  dhigh <- thigh / sqrt(n)
   }
 
   if(smd_ci == "nct"){

@@ -165,6 +165,40 @@ test_that("the SE is not inflated when bias correction is off", {
   expect_equal(avg$d_sigma, big(2 / n, 2 * n - 2), tolerance = 0.03)
 })
 
+# Goulet method --------
+
+test_that("goulet limits are continuous at an effect of exactly zero", {
+  ests <- list(
+    one = function(m) d_est_one(20, m, 1, 0, smd_ci = "goulet"),
+    z = function(m) pair_est("z", "goulet", m1 = m),
+    rm = function(m) pair_est("rm", "goulet", m1 = m),
+    glass = function(m) pair_est("glass1", "goulet", m1 = m),
+    pooled = function(m) d_est_ind(20, 50, m, 0, 1, 1, smd_ci = "goulet"),
+    avg = function(m) d_est_ind(20, 50, m, 0, 1, 3, var.equal = FALSE,
+                                smd_ci = "goulet"))
+  for (f in ests) {
+    expect_equal(limits(f(0)), limits(f(1e-8)), tolerance = 1e-5)
+    expect_equal(f(0)$dlow, -f(0)$dhigh)
+  }
+})
+
+test_that("average SD goulet uses both variances with unequal n", {
+  k <- sqrt((1 / 10 + 9 / 40) / 5)
+  d <- 1 / sqrt(5)
+  s <- d_est_ind(10, 40, 1, 0, 1, 3, type = "d", var.equal = FALSE,
+                 smd_ci = "goulet")
+  expect_equal(s$d_lambda, d / k)
+  expect_equal(limits(s), qt(c(.05, .95), s$d_df, ncp = d / k) * k)
+})
+
+test_that("pooled SD goulet uses the harmonic mean of the sample sizes", {
+  # the pooled method assumes equal variances, whatever the sample SDs are
+  k <- sqrt(1 / 10 + 1 / 40)
+  s <- d_est_ind(10, 40, 1, 0, 1, 3, type = "d", smd_ci = "goulet")
+  expect_equal(s$ntilde, 2 * 10 * 40 / 50)
+  expect_equal(limits(s), qt(c(.05, .95), 48, ncp = s$d / k) * k)
+})
+
 # Coverage --------
 
 test_that("corrected intervals have near nominal coverage", {

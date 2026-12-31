@@ -186,6 +186,12 @@ NEWS
     with a pooled SD, d(z) with `"nct"`, d(rm), and all `"goulet"` standard
     errors. This also affected the `"t"` and `"z"` intervals and `smd_calc()`
     p-values that use these standard errors.
+  - `"goulet"` intervals for independent samples: the noncentrality formulas for
+    the average SD and pooled SD were swapped, which affected results when both
+    the sample sizes and SDs differed. The average SD standard error is also
+    corrected.
+  - `"goulet"` intervals were far too wide for one-sample and d(rm) effects of
+    exactly zero.
   - Trimmed (`tr > 0`) SMDs: corrected the standard error for the pooled SD,
     average SD, d(z), and one-sample designs, and the `"nct"` limits for the average SD.
 
