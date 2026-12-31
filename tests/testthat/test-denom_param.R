@@ -205,7 +205,10 @@ test_that("denom = 'pooled' without explicit var.equal does NOT emit message", {
 
 test_that("denom = 'rm' with rm_correction = TRUE does NOT emit message", {
   expect_no_message(
-    smd_calc(x = x_pair, y = y_pair, paired = TRUE, denom = "rm", rm_correction = TRUE)
+    # the pairs are highly correlated, so silence the note about the interval
+    quiet_ci_note(
+      smd_calc(x = x_pair, y = y_pair, paired = TRUE, denom = "rm", rm_correction = TRUE)
+    )
   )
 })
 

@@ -205,6 +205,16 @@ Use this function when:
 }
 }
 
+\section{Accuracy of the intervals}{
+
+The analytic confidence intervals are approximations, and a message is given
+for cases where simulations found that they can be too narrow: Cohen's d(rm)
+and trimmed paired SMDs when the correlation is above 0.7, and trimmed SMDs
+when fewer than 10 observations remain in a group after trimming. Bootstrap
+intervals from \code{\link[=boot_smd_calc]{boot_smd_calc()}} were closer to the nominal level in most of
+these cases, but no method is reliable in very small samples. With very few
+observations, \code{smd_ci = "t"} tends to give intervals that are too wide.
+}
 \examples{
 # Example 1: Independent groups comparison (Cohen's d)
 set.seed(123)

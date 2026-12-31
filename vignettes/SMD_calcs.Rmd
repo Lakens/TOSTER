@@ -67,7 +67,7 @@ The default option in the package is the nct type of confidence intervals.
 We have created an argument for all TOST functions 
 (`tsum_TOST` and `t_TOST`) named `smd_ci` 
 which allow the user to specify "goulet" (for the @Cousineau2021 method), 
-"nct" (this will approximately match the results of @MOTE and @effectsize), 
+"nct" (this will approximately match the results of @MOTE and @effectsize; for Cohen's d(rm) it only matches the latter), 
 "t" (central t method), or "z" (normal method).
 We would  recommend using "nct" as the default for any analysis but as @viechtbauer2007approximate points out the approximate methods usually suffice.
 It is important to remember that all of these methods are only *approximations*
@@ -87,6 +87,10 @@ scientific manuscript, we **strongly** recommend that the formulas for
 the SMDs you report be included in the methods section.
 
 # Bias Correction (Hedges)
+
+Note: where $J$ appears in the standard error formulas below, it is always the
+exact correction factor for the given degrees of freedom, even when the estimate
+itself is not corrected (`bias_correction = FALSE`).
 
 For all SMD calculative approaches the bias correction was calculated as
 the following:
@@ -214,7 +218,7 @@ following:
 1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
 
 $$
-\sigma_{SMD} = \sqrt{\frac{df}{df-2} \cdot \frac{2}{\tilde n} (1+d^2 \cdot \frac{\tilde n}{2}) -\frac{d^2}{J}}
+\sigma_{SMD} = \sqrt{\frac{df}{df-2} \cdot \frac{2}{\tilde n} (1+d^2 \cdot \frac{\tilde n}{2}) -\frac{d^2}{J^2}}
 $$ 
 
 
@@ -252,17 +256,19 @@ $$
 \lambda = d \cdot \sqrt \frac{\tilde n}{2}
 $$ 
 
-wherein, $\tilde n$ is the harmonic mean of the 2 sample sizes which
-is calculated as the following:
+wherein, $\tilde n$ accounts for the SD of the group that is not in the
+denominator ($s_e$, with sample size $n_e$). It is calculated as the
+following, and equals the harmonic mean of the 2 sample sizes when the SDs
+are equal:
 
 $$
-\tilde n = \frac{2 \cdot n_1 \cdot n_2}{n_1 + n_2}
+\tilde n = \frac{2}{\frac{1}{n_c} + \frac{s_e^2}{n_e \cdot s_c^2}}
 $$
 
 2. Under all other methods (nct, t, or z):
 
 $$
-\lambda = \frac{1}{n_T} +  \frac{s_c^2}{n_c \cdot s_c^2}
+\lambda = \frac{1}{n_c} +  \frac{s_e^2}{n_e \cdot s_c^2}
 $$ 
 
 The standard error ($\sigma$) of Glass's delta is calculated as the
@@ -271,7 +277,7 @@ following:
 1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
 
 $$
-\sigma_{SMD} = \sqrt{\frac{df}{df-2} \cdot \frac{2}{\tilde n} (1+d^2 \cdot \frac{\tilde n}{2}) -\frac{d^2}{J}}
+\sigma_{SMD} = \sqrt{\frac{df}{df-2} \cdot \frac{2}{\tilde n} (1+d^2 \cdot \frac{\tilde n}{2}) -\frac{d^2}{J^2}}
 $$ 
 
 
@@ -311,15 +317,7 @@ $$
 d_{z} = \frac {\bar{x}_1 - \bar{x}_2} {s_{diff}}
 $$
 
-The degrees of freedom for Cohen's d(z) is the following:
-
-1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
-
-$$
-df = 2 \cdot (N_{pairs}-1)
-$$
-
-2. Under all other methods (nct, t, or z):
+The degrees of freedom for Cohen's d(z) is the following^[@Cousineau2021 use $2 \cdot (N_{pairs}-1)$ degrees of freedom. Because the denominator of d(z) is the SD of $N$ difference scores, `TOSTER` uses $N - 1$ for all methods.]:
 
 $$
 df = N - 1
@@ -330,7 +328,7 @@ The non-centrality parameter ($\lambda$) is calculated as the following:
 1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
 
 $$
-\lambda = d_{z} \cdot \sqrt \frac{N_{pairs}}{2 \cdot (1-r_{12})}
+\lambda = d_{z} \cdot \sqrt{N_{pairs}}
 $$
 
 2. Under all other methods (nct, t, or z):
@@ -340,15 +338,7 @@ $$
 $$
 
 The standard error ($\sigma$) of Cohen's d(z) is calculated as the
-following:
-
-1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
-
-$$
-\sigma_{SMD} = \sqrt{\frac{df}{df-2} \cdot \frac{2 \cdot (1-r_{12})}{n} \cdot (1+d^2 \cdot \frac{n}{2 \cdot (1-r_{12})}) -\frac{d^2}{J^2}} \space \times \space \sqrt {2 \cdot (1-r_{12})}
-$$
-
-2. Under all other methods (nct, t, or z) it calculated using the "unbiased" estimate from @viechtbauer2007approximate (table 1; equation 26)^[This assumes degrees of freedom of N-1]:
+following, using the "unbiased" estimate from @viechtbauer2007approximate (table 1; equation 26)^[This assumes degrees of freedom of N-1]:
 
 $$
 \sigma_{SMD} = \sqrt{\frac{1}{N} + (1 - \frac{df-2}{df \cdot J^2}) \cdot d_z^2}
@@ -402,7 +392,7 @@ $$
 2. Under all other methods (nct, t, or z):
 
 $$
-\lambda = \frac{1}{n}
+\lambda = \frac{2 \cdot (1-r_{12})}{n}
 $$
 
 The standard error ($\sigma$) of Cohen's d(rm) is calculated as the
@@ -428,14 +418,6 @@ $$
 
 The degrees of freedom for Glass's delta is the following:
 
-1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
-
-$$
-df = 2 \cdot N - 1
-$$
-
-2. Under all other methods (nct, t, or z):
-
 $$
 df = N - 1
 $$
@@ -445,13 +427,13 @@ The non-centrality parameter ($\lambda$) is calculated as the following:
 1. Under the @Cousineau2021 method (`smd_ci = "goulet"`):
 
 $$
-\lambda = d \cdot \sqrt{\frac{N}{2 \cdot (1 - r_{12})}}
+\lambda = d \cdot \sqrt{\frac{N \cdot s_c^2}{s_{diff}^2}}
 $$ 
 
 2. Under all other methods (nct, t, or z):
 
 $$
-\lambda = \frac{1}{N}
+\lambda = \frac{s_{diff}^2}{N \cdot s_c^2}
 $$ 
 
 The standard error ($\sigma$) of Glass's delta is calculated as the
@@ -507,6 +489,13 @@ $$
 
 
 # Confidence Intervals
+
+The analytic intervals below are approximations. In simulations, they were too
+narrow for Cohen's d(rm) and trimmed paired SMDs when the correlation was high,
+and for trimmed SMDs in very small samples. `TOSTER` gives a message in these
+cases. Bootstrap intervals (`boot_smd_calc`) were usually closer to the nominal
+level, but no method is reliable in very small samples. With about 10
+observations, the central t method tends to give intervals that are too wide.
 
 For the SMDs calculated in this package we use the non-central *t*
 method, those outlined by @Goulet_2018, and approximate methods using the *t* and normal distributions. These calculations are only

@@ -157,6 +157,24 @@ NEWS
 
 ## Bug Fixes
 
+- Corrected standard errors and confidence intervals for several SMDs. Raw-scale
+  results are unaffected, but SMD intervals and `smd_calc()` p-values can change.
+  - Glass's delta: intervals now use the SDs of both groups, or of the
+    differences for paired data (#129).
+  - Cohen's d(z): `"goulet"`, `"t"`, and `"z"` results were only correct when the
+    correlation was 0.5.
+  - Cohen's d(rm): `"nct"` intervals now account for the correlation. They agree
+    with `effectsize`, but no longer with `MOTE`.
+  - Average SD: `"goulet"` intervals were wrong with unequal sample sizes and SDs.
+  - One-sample `"t"` and `"z"` intervals were too wide.
+  - Standard errors were too large for some SMDs with `bias_correction = FALSE`,
+    and incorrect for trimmed SMDs (`tr > 0`).
+  - `"goulet"` now uses `n - 1` degrees of freedom for d(z) and paired Glass's
+    delta, which slightly changes their bias-corrected estimates.
+- SMD plots now match the reported intervals (#133).
+- `smd_calc()`, `t_TOST()`, and `tsum_TOST()` now suggest a bootstrap interval
+  when the analytic SMD interval may be too narrow (#130, #131, #132).
+
 - `boot_compare_cor()` no longer errors when `alternative` or `method` is left
   at its default; the arguments are now matched before they are used.
 

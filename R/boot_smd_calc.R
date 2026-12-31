@@ -349,7 +349,7 @@ boot_smd_calc.default = function(x,
     i2 <- y
     data <- data.frame(x = i1, y = i2)
     data <- na.omit(data)
-    raw_smd = smd_calc(x = data$x,
+    raw_smd = quiet_ci_note(smd_calc(x = data$x,
                        y = data$y,
                        paired = paired,
                        var.equal = var.equal,
@@ -360,14 +360,14 @@ boot_smd_calc.default = function(x,
                        glass = glass,
                        tr = tr,
                        smd_ci = "z",
-                       output = "data.frame")
+                       output = "data.frame"))
 
     boots = c()
     boots_se = c()
 
     for(i in 1:R){
       sampler = sample(1:nrow(data), replace = TRUE)
-      res_boot = smd_calc(x = data$x[sampler],
+      res_boot = quiet_ci_note(smd_calc(x = data$x[sampler],
                           y = data$y[sampler],
                           paired = paired,
                           var.equal = var.equal,
@@ -378,7 +378,7 @@ boot_smd_calc.default = function(x,
                           glass = glass,
                           tr = tr,
                           smd_ci = "z",
-                          output = "data.frame")
+                          output = "data.frame"))
       boots = c(boots, res_boot$estimate)
       boots_se = c(boots_se, res_boot$SE)
     }
@@ -392,7 +392,7 @@ boot_smd_calc.default = function(x,
                        group = c(rep("x",length(i1)),
                                  rep("y",length(i2))))
 
-    raw_smd = smd_calc(x = i1,
+    raw_smd = quiet_ci_note(smd_calc(x = i1,
                        y = i2,
                        paired = paired,
                        var.equal = var.equal,
@@ -403,7 +403,7 @@ boot_smd_calc.default = function(x,
                        glass = glass,
                        tr = tr,
                        smd_ci = "z",
-                       output = "data.frame")
+                       output = "data.frame"))
 
     boots = c()
     boots_se = c()
@@ -411,7 +411,7 @@ boot_smd_calc.default = function(x,
       # Resample within each group so group sizes stay fixed
       x_boot = i1[sample.int(length(i1), replace = TRUE)]
       y_boot = i2[sample.int(length(i2), replace = TRUE)]
-      res_boot = smd_calc(x = x_boot,
+      res_boot = quiet_ci_note(smd_calc(x = x_boot,
                           y = y_boot,
                           paired = paired,
                           var.equal = var.equal,
@@ -422,7 +422,7 @@ boot_smd_calc.default = function(x,
                           glass = glass,
                           tr = tr,
                           smd_ci = "z",
-                          output = "data.frame")
+                          output = "data.frame"))
       boots = c(boots, res_boot$estimate)
       boots_se = c(boots_se, res_boot$SE)
     }
@@ -431,7 +431,7 @@ boot_smd_calc.default = function(x,
 
     x1 = na.omit(x)
     n1 = length(x1)
-    raw_smd = smd_calc(x = x1,
+    raw_smd = quiet_ci_note(smd_calc(x = x1,
                        paired = paired,
                        var.equal = var.equal,
                        alpha = alpha,
@@ -441,7 +441,7 @@ boot_smd_calc.default = function(x,
                        glass = glass,
                        tr = tr,
                        smd_ci = "z",
-                       output = "data.frame")
+                       output = "data.frame"))
 
     boots = c()
     boots_se = c()
@@ -449,7 +449,7 @@ boot_smd_calc.default = function(x,
       sampler = sample(1:length(x1), replace = TRUE)
       x_boot = x1[sampler]
 
-      res_boot = smd_calc(x = x_boot,
+      res_boot = quiet_ci_note(smd_calc(x = x_boot,
                           paired = paired,
                           var.equal = var.equal,
                           alpha = alpha,
@@ -459,7 +459,7 @@ boot_smd_calc.default = function(x,
                           glass = glass,
                           tr = tr,
                           smd_ci = "z",
-                          output = "data.frame")
+                          output = "data.frame"))
       boots = c(boots, res_boot$estimate)
       boots_se = c(boots_se, res_boot$SE)
     }
@@ -473,7 +473,7 @@ boot_smd_calc.default = function(x,
       n_jack <- nrow(data)
       jack_est <- numeric(n_jack)
       for (j in seq_len(n_jack)) {
-        res_jack <- smd_calc(x = data$x[-j],
+        res_jack <- quiet_ci_note(smd_calc(x = data$x[-j],
                              y = data$y[-j],
                              paired = paired,
                              var.equal = var.equal,
@@ -484,7 +484,7 @@ boot_smd_calc.default = function(x,
                              glass = glass,
                              tr = tr,
                              smd_ci = "z",
-                             output = "data.frame")
+                             output = "data.frame"))
         jack_est[j] <- res_jack$estimate
       }
     } else if (!missing(y)) {
@@ -494,7 +494,7 @@ boot_smd_calc.default = function(x,
       n_total <- n1 + n2
       jack_est <- numeric(n_total)
       for (j in seq_len(n1)) {
-        res_jack <- smd_calc(x = i1[-j],
+        res_jack <- quiet_ci_note(smd_calc(x = i1[-j],
                              y = i2,
                              paired = paired,
                              var.equal = var.equal,
@@ -505,11 +505,11 @@ boot_smd_calc.default = function(x,
                              glass = glass,
                              tr = tr,
                              smd_ci = "z",
-                             output = "data.frame")
+                             output = "data.frame"))
         jack_est[j] <- res_jack$estimate
       }
       for (j in seq_len(n2)) {
-        res_jack <- smd_calc(x = i1,
+        res_jack <- quiet_ci_note(smd_calc(x = i1,
                              y = i2[-j],
                              paired = paired,
                              var.equal = var.equal,
@@ -520,7 +520,7 @@ boot_smd_calc.default = function(x,
                              glass = glass,
                              tr = tr,
                              smd_ci = "z",
-                             output = "data.frame")
+                             output = "data.frame"))
         jack_est[n1 + j] <- res_jack$estimate
       }
     } else {
@@ -528,7 +528,7 @@ boot_smd_calc.default = function(x,
       n_jack <- length(x1)
       jack_est <- numeric(n_jack)
       for (j in seq_len(n_jack)) {
-        res_jack <- smd_calc(x = x1[-j],
+        res_jack <- quiet_ci_note(smd_calc(x = x1[-j],
                              paired = paired,
                              var.equal = var.equal,
                              alpha = alpha,
@@ -538,7 +538,7 @@ boot_smd_calc.default = function(x,
                              glass = glass,
                              tr = tr,
                              smd_ci = "z",
-                             output = "data.frame")
+                             output = "data.frame"))
         jack_est[j] <- res_jack$estimate
       }
     }

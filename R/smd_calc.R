@@ -97,6 +97,15 @@
 #' Yuen, K. K., & Dixon, W. J. (1973). The approximate behaviour and performance of
 #'   the two-sample trimmed t. \emph{Biometrika}, \emph{60}(2), 369-374.
 #'
+#' @section Accuracy of the intervals:
+#' The analytic confidence intervals are approximations, and a message is given
+#' for cases where simulations found that they can be too narrow: Cohen's d(rm)
+#' and trimmed paired SMDs when the correlation is above 0.7, and trimmed SMDs
+#' when fewer than 10 observations remain in a group after trimming. Bootstrap
+#' intervals from [boot_smd_calc()] were closer to the nominal level in most of
+#' these cases, but no method is reliable in very small samples. With very few
+#' observations, `smd_ci = "t"` tends to give intervals that are too wide.
+#'
 #' @return
 #' If `output = "htest"` (default), returns a list with class `"htest"` containing:
 #'   - estimate: The SMD estimate (Cohen's d, Hedges' g, or Glass's delta)
@@ -402,7 +411,12 @@ smd_calc.default = function(x,
       sd1  <- sd(i1)
       sd2  <- sd(i2)
     }
-    r12 <- cor(i1, i2)
+    if (tr > 0 && int_denom %in% c("glass1", "glass2")) {
+      # Yuen's SE for dependent trimmed means needs the Winsorized covariance
+      r12 <- cor(winsorize(i1, tr = tr), winsorize(i2, tr = tr))
+    } else {
+      r12 <- cor(i1, i2)
+    }
 
     # Calculate Cohens d
     cohen_res = d_est_pair(
@@ -499,6 +513,12 @@ smd_calc.default = function(x,
       tr = tr
     )
 
+  }
+
+  if (paired == TRUE && !missing(y)) {
+    smd_ci_note(int_denom, n = n, r12 = r12, tr = tr)
+  } else {
+    smd_ci_note(int_denom, n = if (missing(y)) n1 else c(n1, n2), tr = tr)
   }
 
   # Legacy data.frame output

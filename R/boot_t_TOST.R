@@ -190,7 +190,7 @@ boot_t_TOST.default <- function(x,
   }
 
   if(!is.null(y)){
-    nullTOST = t_TOST(x = x,
+    nullTOST = quiet_ci_note(t_TOST(x = x,
                       y = y,
                       hypothesis = hypothesis,
                       paired = paired,
@@ -201,9 +201,9 @@ boot_t_TOST.default <- function(x,
                       alpha = alpha,
                       mu = mu,
                       bias_correction = bias_correction,
-                      smd_ci = "z")
+                      smd_ci = "z"))
   } else{
-    nullTOST = t_TOST(x = x,
+    nullTOST = quiet_ci_note(t_TOST(x = x,
                       hypothesis = hypothesis,
                       paired = FALSE,
                       var.equal = TRUE,
@@ -214,7 +214,7 @@ boot_t_TOST.default <- function(x,
                       mu = mu,
                       bias_correction = bias_correction,
                       rm_correction = FALSE,
-                      smd_ci = "z")
+                      smd_ci = "z"))
   }
   d_vec <- rep(NA, times=length(R)) # smd vector
   m_vec <- rep(NA, times=length(R)) # mean difference vector
@@ -271,7 +271,7 @@ boot_t_TOST.default <- function(x,
 
     for(i in 1:nrow(X)){
       dat = X[i,]
-      runTOST =  t_TOST(x = dat,
+      runTOST =  quiet_ci_note(t_TOST(x = dat,
                          hypothesis = hypothesis,
                          paired = FALSE,
                          var.equal = TRUE,
@@ -282,7 +282,7 @@ boot_t_TOST.default <- function(x,
                          mu = mu,
                          bias_correction = bias_correction,
                          rm_correction = FALSE,
-                        smd_ci = "z")
+                        smd_ci = "z"))
 
       d_vec[i] <- runTOST$smd$d # smd vector
       m_vec[i] <- runTOST$effsize$estimate[1] # mean difference vector
@@ -321,7 +321,7 @@ boot_t_TOST.default <- function(x,
 
     for(i in 1:R){
       sampler = IDX[i,]
-      runTOST = t_TOST(x = data$i1[sampler],
+      runTOST = quiet_ci_note(t_TOST(x = data$i1[sampler],
                           y = data$i2[sampler],
                         hypothesis = hypothesis,
                         paired = TRUE,
@@ -334,7 +334,7 @@ boot_t_TOST.default <- function(x,
                         bias_correction = bias_correction,
                        glass = glass,
                         rm_correction = rm_correction,
-                       smd_ci = "z")
+                       smd_ci = "z"))
       d_vec[i] <- runTOST$smd$d # smd vector
       m_vec[i] <- runTOST$effsize$estimate[1] # mean difference vector
       d_se_vec[i] <- runTOST$effsize$SE[2] # smd vector
@@ -384,7 +384,7 @@ boot_t_TOST.default <- function(x,
     Y <- matrix(sample(y, size = ny*R, replace = TRUE), nrow = R)
 
     for(i in 1:nrow(X)){
-      runTOST =  t_TOST(x = X[i,],
+      runTOST =  quiet_ci_note(t_TOST(x = X[i,],
                         y = Y[i,],
                         hypothesis = hypothesis,
                         paired = paired,
@@ -396,7 +396,7 @@ boot_t_TOST.default <- function(x,
                         mu = mu,
                         bias_correction = bias_correction,
                         rm_correction = FALSE,
-                        smd_ci = "z")
+                        smd_ci = "z"))
 
       d_vec[i] <- runTOST$smd$d # smd vector
       m_vec[i] <- runTOST$effsize$estimate[1] # mean difference vector
@@ -418,7 +418,7 @@ boot_t_TOST.default <- function(x,
       jack_m <- numeric(n_jack)
       jack_d <- numeric(n_jack)
       for (j in seq_len(n_jack)) {
-        res_jack <- t_TOST(x = x[-j],
+        res_jack <- quiet_ci_note(t_TOST(x = x[-j],
                            hypothesis = hypothesis,
                            paired = FALSE,
                            var.equal = TRUE,
@@ -429,7 +429,7 @@ boot_t_TOST.default <- function(x,
                            mu = mu,
                            bias_correction = bias_correction,
                            rm_correction = FALSE,
-                           smd_ci = "z")
+                           smd_ci = "z"))
         jack_m[j] <- res_jack$effsize$estimate[1]
         jack_d[j] <- res_jack$smd$d
       }
@@ -439,7 +439,7 @@ boot_t_TOST.default <- function(x,
       jack_m <- numeric(n_jack)
       jack_d <- numeric(n_jack)
       for (j in seq_len(n_jack)) {
-        res_jack <- t_TOST(x = data$i1[-j],
+        res_jack <- quiet_ci_note(t_TOST(x = data$i1[-j],
                            y = data$i2[-j],
                            hypothesis = hypothesis,
                            paired = TRUE,
@@ -452,7 +452,7 @@ boot_t_TOST.default <- function(x,
                            bias_correction = bias_correction,
                            glass = glass,
                            rm_correction = rm_correction,
-                           smd_ci = "z")
+                           smd_ci = "z"))
         jack_m[j] <- res_jack$effsize$estimate[1]
         jack_d[j] <- res_jack$smd$d
       }
@@ -462,7 +462,7 @@ boot_t_TOST.default <- function(x,
       jack_m <- numeric(n_jack)
       jack_d <- numeric(n_jack)
       for (j in seq_len(nx)) {
-        res_jack <- t_TOST(x = x[-j],
+        res_jack <- quiet_ci_note(t_TOST(x = x[-j],
                            y = y,
                            hypothesis = hypothesis,
                            paired = paired,
@@ -474,12 +474,12 @@ boot_t_TOST.default <- function(x,
                            mu = mu,
                            bias_correction = bias_correction,
                            rm_correction = FALSE,
-                           smd_ci = "z")
+                           smd_ci = "z"))
         jack_m[j] <- res_jack$effsize$estimate[1]
         jack_d[j] <- res_jack$smd$d
       }
       for (j in seq_len(ny)) {
-        res_jack <- t_TOST(x = x,
+        res_jack <- quiet_ci_note(t_TOST(x = x,
                            y = y[-j],
                            hypothesis = hypothesis,
                            paired = paired,
@@ -491,7 +491,7 @@ boot_t_TOST.default <- function(x,
                            mu = mu,
                            bias_correction = bias_correction,
                            rm_correction = FALSE,
-                           smd_ci = "z")
+                           smd_ci = "z"))
         jack_m[nx + j] <- res_jack$effsize$estimate[1]
         jack_d[nx + j] <- res_jack$smd$d
       }

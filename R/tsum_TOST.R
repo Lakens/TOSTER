@@ -241,6 +241,10 @@ tsum_TOST <- function(m1,
     )
   }
 
+  if(denom == "rm" && paired == TRUE){
+    smd_ci_note(denom, n = n1, r12 = r12, boot_fun = "boot_t_TOST()")
+  }
+
   if(!missing(eqb)){
     if(!is.numeric(eqb) || length(eqb) > 2){
       stop(
